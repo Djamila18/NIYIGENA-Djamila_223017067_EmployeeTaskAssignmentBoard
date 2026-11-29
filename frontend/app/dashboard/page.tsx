@@ -68,8 +68,16 @@ export default function Home() {
           return;
         }
 
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+        if (!apiUrl) {
+          throw new Error(
+            "Backend API URL is missing. Please configure NEXT_PUBLIC_API_URL."
+          );
+        }
+
         const response = await fetch(
-          "http://127.0.0.1:8000/api/tasks/",
+          `${apiUrl.replace(/\/$/, "")}/api/tasks/`,
           {
             cache: "no-store",
             headers: {
@@ -275,7 +283,6 @@ export default function Home() {
             </div>
           ) : error ? (
 
-            /* ERROR STATE */
             <div className="mt-8 rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">
               <h3 className="font-bold">
                 Unable to load tasks
@@ -490,3 +497,4 @@ export default function Home() {
     </main>
   );
 }
+
