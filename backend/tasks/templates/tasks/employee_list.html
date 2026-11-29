@@ -1,0 +1,109 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee List</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h2 {
+            color: #172554;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #e8edf7;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 12px 18px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 7px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Registered Employees</h2>
+
+    <a href="{% url 'add-employee' %}" class="button">
+        + Add Employee
+    </a>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone Number</th>
+                <th>Department</th>
+                <th>Job Position</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for employee in employees %}
+            <tr>
+                <
+<td>{{ employee.id }}</td>
+<td>{{ employee.full_name }}</td>
+<td>{{ employee.email }}</td>
+<td>{{ employee.phone_number }}</td>
+<td>{{ employee.department }}</td>
+<td>{{ employee.job_position }}</td>
+<td>
+    <a href="{% url 'edit-employee' employee.id %}">Edit</a>
+
+    |
+
+    <a href="{% url 'delete-employee' employee.id %}">Delete</a>
+</td>
+
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="7">No employees registered yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+</body>
+</html>
