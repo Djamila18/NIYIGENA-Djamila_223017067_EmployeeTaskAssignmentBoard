@@ -1,7 +1,6 @@
-
+Add employee management API
 from django.utils import timezone
 from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
 
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -9,7 +8,11 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from .models import Task, Comment, Employee
-from .serializers import TaskSerializer, CommentSerializer
+from .serializers import (
+    TaskSerializer,
+    CommentSerializer,
+    EmployeeSerializer,
+)
 from .forms import TaskForm, EmployeeForm
 from .permissions import get_user_role
 
@@ -24,9 +27,7 @@ def home(request):
     search_query = request.GET.get('search', '').strip()
 
     if search_query:
-        all_tasks = all_tasks.filter(
-            title__icontains=search_query
-        )
+        all_tasks = all_tasks.filter(title__icontains=search_query)
 
     selected_status = request.GET.get('status', '')
 
@@ -44,12 +45,10 @@ def home(request):
         due_date__lt=today
     ).exclude(status='completed').count()
 
-    if total_tasks > 0:
-        progress_percentage = round(
-            (completed_tasks / total_tasks) * 100
-        )
-    else:
-        progress_percentage = 0
+    progress_percentage = (
+        round((completed_tasks / total_tasks) * 100)
+        if total_tasks > 0 else 0
+    )
 
     context = {
         'tasks': all_tasks,
@@ -80,9 +79,7 @@ def add_task(request):
     else:
         form = TaskForm()
 
-    return render(request, 'tasks/add_task.html', {
-        'form': form
-    })
+    return render(request, 'tasks/add_task.html', {'form': form})
 
 
 def edit_task(request, pk):
@@ -99,7 +96,7 @@ def edit_task(request, pk):
 
     return render(request, 'tasks/edit_task.html', {
         'form': form,
-        'task': task
+        'task': task,
     })
 
 
@@ -110,9 +107,7 @@ def delete_task(request, pk):
         task.delete()
         return redirect('home')
 
-    return render(request, 'tasks/delete_task.html', {
-        'task': task
-    })
+    return render(request, 'tasks/delete_task.html', {'task': task})
 
 
 # =====================================================
@@ -120,7 +115,12 @@ def delete_task(request, pk):
 # =====================================================
 
 def get_linked_employee(request):
-    supabase_user_id = request.auth.get('sub')
+    claims = request.auth
+
+    if not isinstance(claims, dict):
+        return None
+
+    supabase_user_id = claims.get('sub')
 
     if not supabase_user_id:
         return None
@@ -139,9 +139,7 @@ def get_accessible_tasks(request):
     employee = get_linked_employee(request)
 
     if role == 'employee' and employee:
-        return Task.objects.filter(
-            assigned_employee=employee
-        )
+        return Task.objects.filter(assigned_employee=employee)
 
     return Task.objects.none()
 
@@ -171,12 +169,9 @@ def task_list(request):
             )
 
         tasks = get_accessible_tasks(request).order_by('-id')
-
         serializer = TaskSerializer(tasks, many=True)
 
         return Response(serializer.data)
-
-    # Only managers can create tasks
 
     if role != 'manager':
         return Response(
@@ -187,15 +182,13 @@ def task_list(request):
     serializer = TaskSerializer(data=request.data)
 
     if serializer.is_valid():
-
         assigned_employee = serializer.validated_data.get(
             'assigned_employee'
         )
 
         task = serializer.save(
             assignee_id=(
-                assigned_employee.pk
-                if assigned_employee else None
+                assigned_employee.pk if assigned_employee else None
             )
         )
 
@@ -238,10 +231,7 @@ def task_detail(request, pk):
     )
 
     if request.method == 'GET':
-        serializer = TaskSerializer(task)
-        return Response(serializer.data)
-
-    # Only managers can delete tasks
+        return Response(TaskSerializer(task).data)
 
     if request.method == 'DELETE':
 
@@ -252,15 +242,9 @@ def task_detail(request, pk):
             )
 
         task.delete()
-
-        return Response(
-            status=status.HTTP_204_NO_CONTENT
-        )
-
-    # Employees can only change task status
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     if role == 'employee':
-
         if set(request.data.keys()) != {'status'}:
             return Response(
                 {'error': 'Employees can only update task status.'},
@@ -285,8 +269,7 @@ def task_detail(request, pk):
 
             task = serializer.save(
                 assignee_id=(
-                    assigned_employee.pk
-                    if assigned_employee else None
+                    assigned_employee.pk if assigned_employee else None
                 )
             )
         else:
@@ -325,35 +308,26 @@ def comment_list(request):
         )
 
     if request.method == 'GET':
-
         comments = Comment.objects.filter(
             task__in=get_accessible_tasks(request)
         ).order_by('-id')
 
-        serializer = CommentSerializer(
-            comments,
-            many=True
+        return Response(
+            CommentSerializer(comments, many=True).data
         )
-
-        return Response(serializer.data)
 
     serializer = CommentSerializer(data=request.data)
 
     if serializer.is_valid():
-
         task = serializer.validated_data['task']
 
-        if not get_accessible_tasks(request).filter(
-            pk=task.pk
-        ).exists():
+        if not get_accessible_tasks(request).filter(pk=task.pk).exists():
             return Response(
                 {'error': 'You cannot comment on this task.'},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        comment = serializer.save(
-            author_id=employee.pk
-        )
+        comment = serializer.save(author_id=employee.pk)
 
         return Response(
             CommentSerializer(comment).data,
@@ -367,7 +341,7 @@ def comment_list(request):
 
 
 # =====================================================
-# EMPLOYEE MANAGEMENT
+# EXISTING HTML EMPLOYEE MANAGEMENT
 # =====================================================
 
 def add_employee(request):
@@ -380,9 +354,7 @@ def add_employee(request):
     else:
         form = EmployeeForm()
 
-    return render(request, 'tasks/add_employee.html', {
-        'form': form
-    })
+    return render(request, 'tasks/add_employee.html', {'form': form})
 
 
 def edit_employee(request, pk):
@@ -399,7 +371,7 @@ def edit_employee(request, pk):
 
     return render(request, 'tasks/edit_employee.html', {
         'form': form,
-        'employee': employee
+        'employee': employee,
     })
 
 
@@ -411,7 +383,7 @@ def delete_employee(request, pk):
         return redirect('employee-list')
 
     return render(request, 'tasks/delete_employee.html', {
-        'employee': employee
+        'employee': employee,
     })
 
 
@@ -419,5 +391,83 @@ def employee_list(request):
     employees = Employee.objects.all().order_by('-id')
 
     return render(request, 'tasks/employee_list.html', {
-        'employees': employees
+        'employees': employees,
     })
+
+
+# =====================================================
+# EMPLOYEE MANAGEMENT API
+# MANAGERS ONLY
+# =====================================================
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def employee_api_list(request):
+
+    if get_user_role(request) != 'manager':
+        return Response(
+            {'error': 'Only managers can manage employees.'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    if request.method == 'GET':
+        employees = Employee.objects.all().order_by('-id')
+
+        serializer = EmployeeSerializer(
+            employees,
+            many=True
+        )
+
+        return Response(serializer.data)
+
+    serializer = EmployeeSerializer(data=request.data)
+
+    if serializer.is_valid():
+        employee = serializer.save()
+
+        return Response(
+            EmployeeSerializer(employee).data,
+            status=status.HTTP_201_CREATED
+        )
+
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST
+    )
+
+
+@api_view(['GET', 'PATCH', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def employee_api_detail(request, pk):
+
+    if get_user_role(request) != 'manager':
+        return Response(
+            {'error': 'Only managers can manage employees.'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    employee = get_object_or_404(Employee, pk=pk)
+
+    if request.method == 'GET':
+        return Response(EmployeeSerializer(employee).data)
+
+    if request.method == 'PATCH':
+        serializer = EmployeeSerializer(
+            employee,
+            data=request.data,
+            partial=True
+        )
+
+        if serializer.is_valid():
+            employee = serializer.save()
+
+            return Response(EmployeeSerializer(employee).data)
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    employee.delete()
+
+    return Response(status=status.HTTP_204_NO_CONTENT)
