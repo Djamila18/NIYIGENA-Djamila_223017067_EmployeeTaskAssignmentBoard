@@ -140,7 +140,7 @@ export default function LoginPage() {
 
   return (
     <main
-      className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-600"
+      className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-indigo-600 via-purple-700 to-pink-600"
     >
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
 
@@ -172,7 +172,7 @@ export default function LoginPage() {
             <div className="absolute -inset-1 bg-gradient-to-r from-pink-400 via-orange-400 to-yellow-400 rounded-[40px] blur-[30px] opacity-40 animate-pulse" />
             <form
               onSubmit={handleLogin}
-              className="relative rounded-[40px] bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 p-8 shadow-2xl border border-white/20"
+              className="relative rounded-[40px] bg-gradient-to-br from-indigo-700 via-purple-800 to-pink-700 p-8 shadow-2xl border border-white/20"
             >
               <div className="text-center mb-10">
                 <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[36px] bg-gradient-to-br from-pink-400 to-orange-500 text-white shadow-xl shadow-pink-500/30">

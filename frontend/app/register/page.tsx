@@ -134,7 +134,7 @@ export default function RegisterPage() {
 
   return (
     <main
-      className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-pink-500 via-orange-500 to-yellow-500"
+      className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-pink-600 via-orange-700 to-yellow-600"
     >
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
 
@@ -166,7 +166,7 @@ export default function RegisterPage() {
             <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-500 rounded-[40px] blur-[30px] opacity-40 animate-pulse" />
             <form
               onSubmit={handleRegister}
-              className="relative rounded-[40px] bg-gradient-to-br from-pink-600 via-orange-600 to-yellow-600 p-8 shadow-2xl border border-white/20"
+              className="relative rounded-[40px] bg-gradient-to-br from-pink-700 via-orange-800 to-yellow-700 p-8 shadow-2xl border border-white/20"
             >
               <div className="text-center mb-10">
                 <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[36px] bg-gradient-to-br from-yellow-400 to-pink-500 text-white shadow-xl shadow-orange-500/30">

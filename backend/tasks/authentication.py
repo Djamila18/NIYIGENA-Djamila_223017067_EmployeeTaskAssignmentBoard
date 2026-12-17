@@ -65,6 +65,13 @@ class SupabaseAuthentication(BaseAuthentication):
 
             email = claims.get("email", "")
 
+            # Read role from user_metadata (set during registration)
+            user_metadata = claims.get("user_metadata", {})
+            if not isinstance(user_metadata, dict):
+                user_metadata = {}
+
+            user_role = user_metadata.get("role")
+
             user, created = User.objects.get_or_create(
                 username=f"supabase_{supabase_user_id}",
                 defaults={
@@ -78,7 +85,7 @@ class SupabaseAuthentication(BaseAuthentication):
                     "This account is inactive."
                 )
 
-            return (user, claims)
+            return (user, {"sub": supabase_user_id, "email": email, "role": user_role, "app_metadata": {"role": user_role}, "user_metadata": user_metadata})
 
         except AuthenticationFailed:
             raise
