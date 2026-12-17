@@ -129,25 +129,25 @@ export default function LoginPage() {
 
   return (
     <main
-      className="flex min-h-screen items-center justify-center p-4 bg-[linear-gradient(135deg,#f0f9ff_0%,#e0e7ff_40%,#c7d2fe_80%,#a5b4fc_100%)]"
+      className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-600"
     >
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
 
         <div className="lg:col-span-6 hidden lg:flex flex-col items-center justify-center">
           <div className="w-full max-w-sm" style={{ animation: "floatHero 6s ease-in-out infinite" }}>
             <div className="relative">
-              <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-500 rounded-[48px] blur-[40px] opacity-40 animate-pulse" />
-              <div className="relative rounded-[48px] bg-white/14 backdrop-blur-[20px] border border-white/40 shadow-2xl overflow-hidden">
+              <div className="absolute -inset-1 bg-gradient-to-r from-pink-400 via-orange-400 to-yellow-400 rounded-[48px] blur-[40px] opacity-50 animate-pulse" />
+              <div className="relative rounded-[48px] bg-white/18 backdrop-blur-[20px] border border-white/30 shadow-2xl overflow-hidden">
                 <div dangerouslySetInnerHTML={{ __html: HERO_SVG }} />
               </div>
             </div>
           </div>
 
           <div className="mt-14 text-center" style={{ animation: "fadeInUp 0.8s ease-out 0.2s both" }}>
-            <h2 className="text-4xl font-extrabold text-slate-900 tracking-tight leading-tight mb-5">
+            <h2 className="text-4xl font-extrabold text-white tracking-tight leading-tight mb-5">
               Manage your team tasks
             </h2>
-            <p className="text-lg text-slate-600 leading-relaxed max-w-xs mx-auto">
+            <p className="text-lg text-indigo-100 leading-relaxed max-w-xs mx-auto">
               Organize tasks, assign work to employees, and track progress from one board.
             </p>
           </div>
@@ -158,34 +158,34 @@ export default function LoginPage() {
             className="relative w-full max-w-md"
             style={{ animation: "fadeInUp 0.8s ease-out 0.2s both" }}
           >
-            <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-500 rounded-[40px] blur-[30px] opacity-30 animate-pulse" />
+            <div className="absolute -inset-1 bg-gradient-to-r from-pink-400 via-orange-400 to-yellow-400 rounded-[40px] blur-[30px] opacity-40 animate-pulse" />
             <form
               onSubmit={handleLogin}
-              className="relative rounded-[40px] bg-white p-10 shadow-2xl border border-white/60"
+              className="relative rounded-[40px] bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 p-8 shadow-2xl border border-white/20"
             >
               <div className="text-center mb-10">
-                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[36px] bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-xl shadow-indigo-200">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[36px] bg-gradient-to-br from-pink-400 to-orange-500 text-white shadow-xl shadow-pink-500/30">
                   <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
                 </div>
-                <h1 className="mt-7 text-4xl font-extrabold text-slate-900 tracking-tight">
+                <h1 className="mt-7 text-4xl font-extrabold text-white tracking-tight">
                   Welcome back
                 </h1>
-                <p className="mt-3 text-sm text-slate-500">
+                <p className="mt-3 text-sm text-indigo-100">
                   Sign in to your Employee Task Board account
                 </p>
               </div>
 
               <div className="space-y-6">
                 <div>
-                  <label className="mb-2.5 block text-sm font-bold text-slate-700 uppercase tracking-wider">
+                  <label className="mb-2.5 block text-sm font-bold text-indigo-100 uppercase tracking-wider">
                     Select your role
                   </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
-                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-sm cursor-pointer transition-all"
+                    className="w-full rounded-[20px] border border-white/30 bg-white/10 p-4 text-white outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 shadow-sm cursor-pointer transition-all"
                   >
                     <option value="employee">Employee</option>
                     <option value="manager">Manager</option>
@@ -193,7 +193,7 @@ export default function LoginPage() {
                 </div>
 
                 <div>
-                  <label className="mb-2.5 block text-sm font-bold text-slate-700 uppercase tracking-wider">
+                  <label className="mb-2.5 block text-sm font-bold text-indigo-100 uppercase tracking-wider">
                     Email address
                   </label>
                   <input
@@ -203,12 +203,12 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.com"
-                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-sm transition-all"
+                    className="w-full rounded-[20px] border border-white/30 bg-white/10 p-4 text-white outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 shadow-sm transition-all placeholder-indigo-200/40"
                   />
                 </div>
 
                 <div className="relative">
-                  <label className="mb-2.5 block text-sm font-bold text-slate-700 uppercase tracking-wider">
+                  <label className="mb-2.5 block text-sm font-bold text-indigo-100 uppercase tracking-wider">
                     Password
                   </label>
                   <input
@@ -218,19 +218,19 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-sm pr-16 transition-all"
+                    className="w-full rounded-[20px] border border-white/30 bg-white/10 p-4 text-white outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 shadow-sm pr-16 transition-all placeholder-indigo-200/40"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-14 text-slate-400 hover:text-indigo-600 transition text-xl"
+                    className="absolute right-4 top-14 text-indigo-200 hover:text-pink-300 transition text-xl"
                   >
                     {showPassword ? "🙈" : "👁"}
                   </button>
                 </div>
 
                 {message && (
-                  <div className="rounded-[20px] border border-indigo-100 bg-indigo-50 p-5 text-sm text-indigo-700 shadow-sm flex items-center gap-3">
+                  <div className="rounded-[20px] border border-pink-200/50 bg-pink-500/10 p-5 text-sm text-pink-100 shadow-sm flex items-center gap-3">
                     <span>⚠</span>
                     {message}
                   </div>
@@ -239,17 +239,17 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-[20px] bg-gradient-to-r from-indigo-600 to-purple-600 px-4 py-4.5 font-bold text-white shadow-xl shadow-indigo-200 transition-all hover:from-indigo-700 hover:to-purple-700 active:scale-[0.97] disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full rounded-[20px] bg-gradient-to-r from-pink-500 to-orange-500 px-4 py-4.5 font-bold text-white shadow-xl shadow-pink-500/30 transition-all hover:from-pink-600 hover:to-orange-600 active:scale-[0.97] disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   {loading ? "Signing in..." : "Sign in"}
                 </button>
               </div>
 
-              <p className="mt-10 text-center text-sm text-slate-500">
+              <p className="mt-10 text-center text-sm text-indigo-100">
                 Don&apos;t have an account?{" "}
                 <Link
                   href="/register"
-                  className="font-bold text-indigo-600 hover:text-indigo-700 underline-offset-2 hover:underline"
+                  className="font-bold text-pink-300 hover:text-pink-200 underline-offset-2 hover:underline"
                 >
                   Create an account
                 </Link>
