@@ -10,6 +10,7 @@ class TaskForm(forms.ModelForm):
 
         fields = [
             'title',
+            'category',
             'assigned_employee',
             'status',
             'due_date',

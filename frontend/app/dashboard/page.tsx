@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 interface Task {
   id: number;
   title: string;
+  category: "exam" | "cat" | "other";
   employee_name?: string;
   assigned_employee: number | null;
   status: "pending" | "in_progress" | "completed";
@@ -55,6 +56,8 @@ export default function Home() {
     department: "",
     job_position: "",
   });
+
+  const [categoryFilter, setCategoryFilter] = useState("all");
 
   // AUTHENTICATION
   const getAuthHeaders = async () => {
@@ -298,6 +301,11 @@ export default function Home() {
   const progress =
     total > 0 ? Math.round((completed / total) * 100) : 0;
 
+  const filteredTasks =
+    categoryFilter === "all"
+      ? tasks
+      : tasks.filter((task) => task.category === categoryFilter);
+
   const stats = [
     {
       label: "Total Tasks",
@@ -503,11 +511,30 @@ export default function Home() {
                 id="tasks"
                 className="mt-8 rounded-xl border border-slate-200 bg-white p-6"
               >
-                <h3 className="text-lg font-bold">All Tasks</h3>
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+                  <div>
+                    <h3 className="text-lg font-bold">All Tasks</h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Tasks retrieved directly from your Django database.
+                    </p>
+                  </div>
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Tasks retrieved directly from your Django database.
-                </p>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-semibold text-slate-700">
+                      Category
+                    </label>
+                    <select
+                      value={categoryFilter}
+                      onChange={(e) => setCategoryFilter(e.target.value)}
+                      className="rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 shadow-sm"
+                    >
+                      <option value="all">All</option>
+                      <option value="exam">Exam</option>
+                      <option value="cat">CAT</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                </div>
 
                 {tasks.length === 0 ? (
                   <p className="mt-6 rounded-lg bg-slate-50 p-5 text-center text-slate-500">
@@ -528,7 +555,7 @@ export default function Home() {
                       </thead>
 
                       <tbody>
-                        {tasks.map((task) => (
+                        {filteredTasks.map((task) => (
                           <tr
                             key={task.id}
                             className="border-b border-slate-100 hover:bg-slate-50"
@@ -558,6 +585,24 @@ export default function Home() {
                                 }`}
                               >
                                 {task.status.replace("_", " ")}
+                              </span>
+                            </td>
+
+                            <td className="p-3">
+                              <span
+                                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                  task.category === "exam"
+                                    ? "bg-blue-100 text-blue-700"
+                                    : task.category === "cat"
+                                    ? "bg-amber-100 text-amber-700"
+                                    : "bg-slate-100 text-slate-700"
+                                }`}
+                              >
+                                {task.category === "exam"
+                                  ? "Exam"
+                                  : task.category === "cat"
+                                    ? "CAT"
+                                    : "Other"}
                               </span>
                             </td>
 
@@ -821,6 +866,22 @@ export default function Home() {
                               <p className="font-semibold">
                                 {task.title}
                               </p>
+
+                              <span
+                                className={`inline-block mb-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-tighter ${
+                                  task.category === "exam"
+                                    ? "bg-blue-100 text-blue-700"
+                                    : task.category === "cat"
+                                    ? "bg-amber-100 text-amber-700"
+                                    : "bg-slate-100 text-slate-700"
+                                }`}
+                              >
+                                {task.category === "exam"
+                                  ? "Exam"
+                                  : task.category === "cat"
+                                    ? "CAT"
+                                    : "Other"}
+                              </span>
 
                               <p className="mt-2 text-xs text-slate-500">
                                 Assigned to:{" "}
