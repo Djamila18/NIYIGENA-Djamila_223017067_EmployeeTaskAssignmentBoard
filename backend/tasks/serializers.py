@@ -1,6 +1,6 @@
 
 from rest_framework import serializers
-from .models import Task, Comment
+from .models import Task, Comment, Employee
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -48,3 +48,19 @@ class CommentSerializer(serializers.ModelSerializer):
             'author_id',
             'created_at',
         ]
+
+
+class EmployeeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Employee
+        fields = [
+            'id',
+            'full_name',
+            'email',
+            'phone_number',
+            'department',
+            'job_position',
+            'supabase_user_id',
+            'created_at',
+        ]
+        read_only_fields = ['id', 'created_at']
