@@ -88,7 +88,18 @@ export default function LoginPage() {
     });
 
     if (error) {
-      setMessage(error.message);
+      let msg = error.message;
+
+      if (msg.includes("Email not confirmed")) {
+        msg =
+          "Please confirm your email first. Check your inbox for the confirmation link, then try to sign in again.";
+      } else if (msg.includes("Invalid login")) {
+        msg = "Invalid email or password. Please try again.";
+      } else if (msg.includes("rate limit") || msg.includes("too many")) {
+        msg = "Too many attempts. Please wait a moment and try again.";
+      }
+
+      setMessage(msg);
       setLoading(false);
       return;
     }
