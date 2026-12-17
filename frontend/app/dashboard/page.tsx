@@ -24,6 +24,8 @@ interface Employee {
   job_position: string;
 }
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+
 export default function Home() {
   const router = useRouter();
 
@@ -31,15 +33,18 @@ export default function Home() {
   const [employees, setEmployees] = useState<Employee[]>([]);
 
   const [loading, setLoading] = useState(true);
-  const [employeeLoading, setEmployeeLoading] = useState(true);
-
   const [error, setError] = useState("");
+
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+
   const [employeeError, setEmployeeError] = useState("");
   const [employeeMessage, setEmployeeMessage] = useState("");
-  const [logoutError, setLogoutError] = useState("");
-
-  const [loggingOut, setLoggingOut] = useState(false);
   const [addingEmployee, setAddingEmployee] = useState(false);
+
+  const [updatingTaskId, setUpdatingTaskId] = useState<number | null>(null);
+  const [boardMessage, setBoardMessage] = useState("");
+  const [boardError, setBoardError] = useState("");
 
   const [employeeForm, setEmployeeForm] = useState({
     full_name: "",
@@ -49,7 +54,32 @@ export default function Home() {
     job_position: "",
   });
 
-  // LOGOUT FUNCTION
+  // GET AUTHENTICATION TOKEN
+  const getAuthHeaders = async () => {
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError) {
+      throw new Error(sessionError.message);
+    }
+
+    if (!session) {
+      router.replace("/login");
+      throw new Error("Please log in again.");
+    }
+
+    if (!API_URL) {
+      throw new Error("Backend API URL is missing.");
+    }
+
+    return {
+      Authorization: `Bearer ${session.access_token}`,
+    };
+  };
+
+  // LOGOUT
   const handleLogout = async () => {
     setLoggingOut(true);
     setLogoutError("");
@@ -57,17 +87,13 @@ export default function Home() {
     try {
       const { error } = await supabase.auth.signOut();
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
       router.replace("/login");
       router.refresh();
     } catch (err) {
       setLogoutError(
-        err instanceof Error
-          ? err.message
-          : "Unable to log out. Please try again."
+        err instanceof Error ? err.message : "Unable to log out."
       );
       setLoggingOut(false);
     }
@@ -79,104 +105,46 @@ export default function Home() {
 
     async function loadDashboard() {
       try {
-        const {
-          data: { session },
-          error: sessionError,
-        } = await supabase.auth.getSession();
+        const headers = await getAuthHeaders();
 
-        if (sessionError) {
-          throw new Error(sessionError.message);
-        }
+        const [taskResponse, employeeResponse] = await Promise.all([
+          fetch(`${API_URL}/api/tasks/`, {
+            cache: "no-store",
+            headers,
+          }),
+          fetch(`${API_URL}/api/employees/`, {
+            cache: "no-store",
+            headers,
+          }),
+        ]);
 
-        if (!session) {
-          router.replace("/login");
-          return;
-        }
-
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-        if (!apiUrl) {
+        if (!taskResponse.ok) {
           throw new Error(
-            "Backend API URL is missing. Please configure NEXT_PUBLIC_API_URL."
+            `Unable to load tasks: ${taskResponse.status}. ${await taskResponse.text()}`
           );
         }
 
-        const baseUrl = apiUrl.replace(/\/$/, "");
-
-        // LOAD TASKS
-        const taskResponse = await fetch(`${baseUrl}/api/tasks/`, {
-          cache: "no-store",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-
-        if (!taskResponse.ok) {
-          const details = await taskResponse.text();
-
+        if (!employeeResponse.ok) {
           throw new Error(
-            `Django returned an error: ${taskResponse.status}. ${details}`
+            `Unable to load employees: ${employeeResponse.status}. ${await employeeResponse.text()}`
           );
         }
 
         const taskData: Task[] = await taskResponse.json();
+        const employeeData: Employee[] = await employeeResponse.json();
 
         if (active) {
           setTasks(taskData);
-        }
-
-        // LOAD EMPLOYEES
-        try {
-          const employeeResponse = await fetch(
-            `${baseUrl}/api/employees/`,
-            {
-              cache: "no-store",
-              headers: {
-                Authorization: `Bearer ${session.access_token}`,
-              },
-            }
-          );
-
-          if (!employeeResponse.ok) {
-            const details = await employeeResponse.text();
-
-            throw new Error(
-              `Django returned an error: ${employeeResponse.status}. ${details}`
-            );
-          }
-
-          const employeeData: Employee[] =
-            await employeeResponse.json();
-
-          if (active) {
-            setEmployees(employeeData);
-            setEmployeeError("");
-          }
-        } catch (employeeErr) {
-          if (active) {
-            setEmployeeError(
-              employeeErr instanceof Error
-                ? employeeErr.message
-                : "Unable to load employees."
-            );
-          }
-        } finally {
-          if (active) {
-            setEmployeeLoading(false);
-          }
+          setEmployees(employeeData);
         }
       } catch (err) {
         if (active) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "Unable to retrieve dashboard data."
+            err instanceof Error ? err.message : "Unable to load dashboard."
           );
         }
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
 
@@ -187,10 +155,8 @@ export default function Home() {
     };
   }, [router]);
 
-  // ADD A NEW EMPLOYEE
-  const handleAddEmployee = async (
-    event: FormEvent<HTMLFormElement>
-  ) => {
+  // ADD EMPLOYEE
+  const handleAddEmployee = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     setAddingEmployee(true);
@@ -198,48 +164,26 @@ export default function Home() {
     setEmployeeMessage("");
 
     try {
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
+      const headers = await getAuthHeaders();
 
-      if (sessionError) {
-        throw new Error(sessionError.message);
-      }
-
-      if (!session) {
-        throw new Error("Please log in again.");
-      }
-
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-      if (!apiUrl) {
-        throw new Error("Backend API URL is missing.");
-      }
-
-      const response = await fetch(
-        `${apiUrl.replace(/\/$/, "")}/api/employees/`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify(employeeForm),
-        }
-      );
+      const response = await fetch(`${API_URL}/api/employees/`, {
+        method: "POST",
+        headers: {
+          ...headers,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(employeeForm),
+      });
 
       if (!response.ok) {
-        const details = await response.text();
-
         throw new Error(
-          `Unable to add employee. Server response: ${details}`
+          `Unable to add employee: ${response.status}. ${await response.text()}`
         );
       }
 
       const newEmployee: Employee = await response.json();
 
-      setEmployees((previous) => [...previous, newEmployee]);
+      setEmployees((current) => [...current, newEmployee]);
 
       setEmployeeForm({
         full_name: "",
@@ -252,12 +196,64 @@ export default function Home() {
       setEmployeeMessage("Employee added successfully.");
     } catch (err) {
       setEmployeeError(
-        err instanceof Error
-          ? err.message
-          : "Unable to add employee."
+        err instanceof Error ? err.message : "Unable to add employee."
       );
     } finally {
       setAddingEmployee(false);
+    }
+  };
+
+  // UPDATE TASK STATUS FROM KANBAN
+  const handleDrop = async (
+    taskId: number,
+    newStatus: Task["status"]
+  ) => {
+    const task = tasks.find((item) => item.id === taskId);
+
+    if (!task || task.status === newStatus) return;
+
+    setUpdatingTaskId(taskId);
+    setBoardMessage("");
+    setBoardError("");
+
+    try {
+      const headers = await getAuthHeaders();
+
+      const response = await fetch(`${API_URL}/api/tasks/${taskId}/`, {
+        method: "PATCH",
+        headers: {
+          ...headers,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Django rejected the status update: ${response.status}. ${await response.text()}`
+        );
+      }
+
+      const responseText = await response.text();
+      const updatedTask = responseText
+        ? JSON.parse(responseText)
+        : {};
+
+      setTasks((current) =>
+        current.map((item) =>
+          item.id === taskId
+            ? { ...item, ...updatedTask, status: newStatus }
+            : item
+        )
+      );
+
+      setBoardMessage("Task status updated successfully.");
+    } catch (err) {
+      setBoardError(
+        err instanceof Error ? err.message : "Unable to update task."
+      );
+    } finally {
+      setUpdatingTaskId(null);
     }
   };
 
@@ -281,9 +277,7 @@ export default function Home() {
   ).length;
 
   const progress =
-    total > 0
-      ? Math.round((completed / total) * 100)
-      : 0;
+    total > 0 ? Math.round((completed / total) * 100) : 0;
 
   const stats = [
     {
@@ -312,6 +306,12 @@ export default function Home() {
     },
   ];
 
+  const columns = [
+    { status: "pending" as const, label: "Pending" },
+    { status: "in_progress" as const, label: "In Progress" },
+    { status: "completed" as const, label: "Completed" },
+  ];
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-800">
       <div className="flex min-h-screen">
@@ -327,31 +327,19 @@ export default function Home() {
           </p>
 
           <nav className="mt-10 space-y-2">
-            <a
-              href="/dashboard"
-              className="block rounded-lg bg-blue-50 px-4 py-3 font-semibold text-blue-700"
-            >
+            <a href="/dashboard" className="block rounded-lg bg-blue-50 px-4 py-3 font-semibold text-blue-700">
               Dashboard
             </a>
 
-            <a
-              href="#tasks"
-              className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100"
-            >
+            <a href="#tasks" className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100">
               All Tasks
             </a>
 
-            <a
-              href="#employees"
-              className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100"
-            >
+            <a href="#employees" className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100">
               Employees
             </a>
 
-            <a
-              href="#board"
-              className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100"
-            >
+            <a href="#board" className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100">
               Kanban Board
             </a>
           </nav>
@@ -360,7 +348,6 @@ export default function Home() {
             <p className="font-semibold text-blue-800">
               Employee Task Board
             </p>
-
             <p className="mt-2 text-sm text-slate-600">
               Organize work, assign tasks and track progress.
             </p>
@@ -376,11 +363,9 @@ export default function Home() {
               <p className="text-sm text-slate-500">
                 Workspace / Overview
               </p>
-
               <h2 className="mt-1 text-2xl font-bold">
                 Dashboard
               </h2>
-
               <p className="mt-1 text-sm text-slate-500">
                 Welcome back! Here is your team's task overview.
               </p>
@@ -395,36 +380,28 @@ export default function Home() {
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
               >
                 {loggingOut ? "Logging out..." : "Logout"}
               </button>
             </div>
           </header>
 
-          {/* LOGOUT ERROR */}
           {logoutError && (
             <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {logoutError}
             </div>
           )}
 
-          {/* LOADING STATE */}
+          {/* LOADING AND ERROR */}
           {loading ? (
-            <div className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center">
-              <p className="text-slate-600">
-                Loading tasks from Django...
-              </p>
+            <div className="mt-8 rounded-xl border bg-white p-8 text-center">
+              Loading tasks and employees from Django...
             </div>
           ) : error ? (
             <div className="mt-8 rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">
-              <h3 className="font-bold">
-                Unable to load tasks
-              </h3>
-
-              <p className="mt-2 break-words text-sm">
-                {error}
-              </p>
+              <h3 className="font-bold">Unable to load dashboard</h3>
+              <p className="mt-2 break-words text-sm">{error}</p>
             </div>
           ) : (
             <>
@@ -439,7 +416,6 @@ export default function Home() {
                       <p className="text-sm text-slate-500">
                         {stat.label}
                       </p>
-
                       <span className={`text-2xl ${stat.color}`}>
                         {stat.icon}
                       </span>
@@ -456,10 +432,7 @@ export default function Home() {
               <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
                 <div className="rounded-xl border border-slate-200 bg-white p-6 xl:col-span-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold">
-                      Task Progress
-                    </h3>
-
+                    <h3 className="font-bold">Task Progress</h3>
                     <span className="text-sm font-semibold text-blue-700">
                       {progress}% completed
                     </span>
@@ -478,14 +451,10 @@ export default function Home() {
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-6">
-                  <h3 className="font-bold">
-                    Overdue Tasks
-                  </h3>
-
+                  <h3 className="font-bold">Overdue Tasks</h3>
                   <p className="mt-3 text-3xl font-bold text-red-600">
                     {overdue}
                   </p>
-
                   <p className="mt-1 text-sm text-slate-500">
                     Tasks past their due date.
                   </p>
@@ -493,14 +462,11 @@ export default function Home() {
               </div>
 
               {/* ALL TASKS */}
-              <div
+              <section
                 id="tasks"
                 className="mt-8 rounded-xl border border-slate-200 bg-white p-6"
               >
-                <h3 className="text-lg font-bold">
-                  All Tasks
-                </h3>
-
+                <h3 className="text-lg font-bold">All Tasks</h3>
                 <p className="mt-1 text-sm text-slate-500">
                   Tasks retrieved directly from your Django database.
                 </p>
@@ -525,47 +491,27 @@ export default function Home() {
 
                       <tbody>
                         {tasks.map((task) => (
-                          <tr
-                            key={task.id}
-                            className="border-b border-slate-100 hover:bg-slate-50"
-                          >
+                          <tr key={task.id} className="border-b border-slate-100 hover:bg-slate-50">
                             <td className="p-3">{task.id}</td>
-
-                            <td className="p-3 font-semibold">
-                              {task.title}
-                            </td>
-
+                            <td className="p-3 font-semibold">{task.title}</td>
+                            <td className="p-3">{task.employee_name || "Unassigned"}</td>
+                            <td className="p-3 text-slate-500">{task.due_date}</td>
                             <td className="p-3">
-                              {task.employee_name || "Unassigned"}
-                            </td>
-
-                            <td className="p-3 text-slate-500">
-                              {task.due_date}
-                            </td>
-
-                            <td className="p-3">
-                              <span
-                                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                                  task.status === "completed"
-                                    ? "bg-emerald-100 text-emerald-700"
-                                    : task.status === "in_progress"
-                                    ? "bg-violet-100 text-violet-700"
-                                    : "bg-amber-100 text-amber-700"
-                                }`}
-                              >
+                              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                task.status === "completed"
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : task.status === "in_progress"
+                                  ? "bg-violet-100 text-violet-700"
+                                  : "bg-amber-100 text-amber-700"
+                              }`}>
                                 {task.status.replace("_", " ")}
                               </span>
                             </td>
-
                             <td className="p-3">
                               {task.is_overdue ? (
-                                <span className="font-semibold text-red-600">
-                                  Overdue
-                                </span>
+                                <span className="font-semibold text-red-600">Overdue</span>
                               ) : (
-                                <span className="text-emerald-600">
-                                  On time
-                                </span>
+                                <span className="text-emerald-600">On time</span>
                               )}
                             </td>
                           </tr>
@@ -574,137 +520,108 @@ export default function Home() {
                     </table>
                   </div>
                 )}
-              </div>
+              </section>
 
               {/* EMPLOYEE MANAGEMENT */}
-              <div
+              <section
                 id="employees"
                 className="mt-8 rounded-xl border border-slate-200 bg-white p-6"
               >
-                <h3 className="text-lg font-bold">
-                  Employee Management
-                </h3>
-
+                <h3 className="text-lg font-bold">Employee Management</h3>
                 <p className="mt-1 text-sm text-slate-500">
                   Register and view your team members.
                 </p>
 
-                {employeeMessage && (
-                  <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-                    {employeeMessage}
-                  </p>
-                )}
+                <form onSubmit={handleAddEmployee} className="mt-5">
+                  <h4 className="mb-4 font-semibold">Add Employee</h4>
 
-                {employeeError && (
-                  <p className="mt-4 break-words rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                    {employeeError}
-                  </p>
-                )}
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <input
+                      required
+                      placeholder="Full Name"
+                      value={employeeForm.full_name}
+                      onChange={(e) =>
+                        setEmployeeForm({ ...employeeForm, full_name: e.target.value })
+                      }
+                      className="rounded-lg border border-slate-300 p-3"
+                    />
 
-                {/* ADD EMPLOYEE FORM */}
-                <form
-                  onSubmit={handleAddEmployee}
-                  className="mt-6 grid gap-4 sm:grid-cols-2"
-                >
-                  <input
-                    required
-                    type="text"
-                    placeholder="Full name"
-                    value={employeeForm.full_name}
-                    onChange={(e) =>
-                      setEmployeeForm({
-                        ...employeeForm,
-                        full_name: e.target.value,
-                      })
-                    }
-                    className="rounded-lg border border-slate-300 p-3"
-                  />
+                    <input
+                      required
+                      type="email"
+                      placeholder="Email"
+                      value={employeeForm.email}
+                      onChange={(e) =>
+                        setEmployeeForm({ ...employeeForm, email: e.target.value })
+                      }
+                      className="rounded-lg border border-slate-300 p-3"
+                    />
 
-                  <input
-                    required
-                    type="email"
-                    placeholder="Email address"
-                    value={employeeForm.email}
-                    onChange={(e) =>
-                      setEmployeeForm({
-                        ...employeeForm,
-                        email: e.target.value,
-                      })
-                    }
-                    className="rounded-lg border border-slate-300 p-3"
-                  />
+                    <input
+                      required
+                      placeholder="Phone Number"
+                      value={employeeForm.phone_number}
+                      onChange={(e) =>
+                        setEmployeeForm({ ...employeeForm, phone_number: e.target.value })
+                      }
+                      className="rounded-lg border border-slate-300 p-3"
+                    />
 
-                  <input
-                    required
-                    type="tel"
-                    placeholder="Phone number"
-                    value={employeeForm.phone_number}
-                    onChange={(e) =>
-                      setEmployeeForm({
-                        ...employeeForm,
-                        phone_number: e.target.value,
-                      })
-                    }
-                    className="rounded-lg border border-slate-300 p-3"
-                  />
+                    <input
+                      required
+                      placeholder="Department"
+                      value={employeeForm.department}
+                      onChange={(e) =>
+                        setEmployeeForm({ ...employeeForm, department: e.target.value })
+                      }
+                      className="rounded-lg border border-slate-300 p-3"
+                    />
 
-                  <input
-                    required
-                    type="text"
-                    placeholder="Department"
-                    value={employeeForm.department}
-                    onChange={(e) =>
-                      setEmployeeForm({
-                        ...employeeForm,
-                        department: e.target.value,
-                      })
-                    }
-                    className="rounded-lg border border-slate-300 p-3"
-                  />
-
-                  <input
-                    required
-                    type="text"
-                    placeholder="Job position"
-                    value={employeeForm.job_position}
-                    onChange={(e) =>
-                      setEmployeeForm({
-                        ...employeeForm,
-                        job_position: e.target.value,
-                      })
-                    }
-                    className="rounded-lg border border-slate-300 p-3 sm:col-span-2"
-                  />
+                    <input
+                      required
+                      placeholder="Job Position"
+                      value={employeeForm.job_position}
+                      onChange={(e) =>
+                        setEmployeeForm({ ...employeeForm, job_position: e.target.value })
+                      }
+                      className="rounded-lg border border-slate-300 p-3 md:col-span-2"
+                    />
+                  </div>
 
                   <button
                     type="submit"
                     disabled={addingEmployee}
-                    className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
+                    className="mt-4 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                   >
-                    {addingEmployee
-                      ? "Adding employee..."
-                      : "Add Employee"}
+                    {addingEmployee ? "Adding Employee..." : "Add Employee"}
                   </button>
+
+                  {employeeMessage && (
+                    <p className="mt-3 text-sm text-emerald-700">
+                      {employeeMessage}
+                    </p>
+                  )}
+
+                  {employeeError && (
+                    <p className="mt-3 break-words text-sm text-red-600">
+                      {employeeError}
+                    </p>
+                  )}
                 </form>
 
-                {/* EMPLOYEE LIST */}
                 <div className="mt-8">
-                  <h4 className="font-semibold">
+                  <h4 className="font-bold">
                     Registered Employees ({employees.length})
                   </h4>
 
-                  {employeeLoading ? (
-                    <p className="mt-4 text-sm text-slate-500">
-                      Loading employees...
-                    </p>
-                  ) : employees.length === 0 ? (
+                  {employees.length === 0 ? (
                     <p className="mt-4 rounded-lg bg-slate-50 p-5 text-center text-slate-500">
                       No employees registered yet.
                     </p>
                   ) : (
                     <div className="mt-4 overflow-x-auto">
                       <table className="w-full min-w-[650px] text-left text-sm">
-                        <thead className="border-b bg-slate-50 text-slate-500">
+                        <thead className="bg-slate-50 text-slate-500">
                           <tr>
                             <th className="p-3">ID</th>
                             <th className="p-3">Full Name</th>
@@ -713,28 +630,14 @@ export default function Home() {
                             <th className="p-3">Position</th>
                           </tr>
                         </thead>
-
                         <tbody>
                           {employees.map((employee) => (
-                            <tr
-                              key={employee.id}
-                              className="border-b border-slate-100"
-                            >
+                            <tr key={employee.id} className="border-b border-slate-100">
                               <td className="p-3">{employee.id}</td>
-
-                              <td className="p-3 font-semibold">
-                                {employee.full_name}
-                              </td>
-
+                              <td className="p-3 font-semibold">{employee.full_name}</td>
                               <td className="p-3">{employee.email}</td>
-
-                              <td className="p-3">
-                                {employee.department}
-                              </td>
-
-                              <td className="p-3">
-                                {employee.job_position}
-                              </td>
+                              <td className="p-3">{employee.department}</td>
+                              <td className="p-3">{employee.job_position}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -742,11 +645,86 @@ export default function Home() {
                     </div>
                   )}
                 </div>
-              </div>
+              </section>
+
+              {/* KANBAN BOARD */}
+              <section
+                id="board"
+                className="mt-8 rounded-xl border border-slate-200 bg-white p-6"
+              >
+                <h3 className="text-lg font-bold">Kanban Board</h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Drag and drop tasks between columns to update their status.
+                </p>
+
+                {boardMessage && (
+                  <p className="mt-3 text-sm text-emerald-700">{boardMessage}</p>
+                )}
+
+                {boardError && (
+                  <p className="mt-3 break-words text-sm text-red-600">{boardError}</p>
+                )}
+
+                <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {columns.map((column) => (
+                    <div
+                      key={column.status}
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        const taskId = Number(
+                          event.dataTransfer.getData("text/plain")
+                        );
+
+                        if (taskId) {
+                          handleDrop(taskId, column.status);
+                        }
+                      }}
+                      className="min-h-64 rounded-xl bg-slate-100 p-4"
+                    >
+                      <h4 className="mb-4 font-bold">
+                        {column.label} (
+                        {tasks.filter((task) => task.status === column.status).length})
+                      </h4>
+
+                      <div className="space-y-3">
+                        {tasks
+                          .filter((task) => task.status === column.status)
+                          .map((task) => (
+                            <div
+                              key={task.id}
+                              draggable={updatingTaskId !== task.id}
+                              onDragStart={(event) => {
+                                event.dataTransfer.setData(
+                                  "text/plain",
+                                  String(task.id)
+                                );
+                              }}
+                              className="cursor-grab rounded-lg border border-slate-200 bg-white p-4 shadow-sm active:cursor-grabbing"
+                            >
+                              <p className="font-semibold">{task.title}</p>
+                              <p className="mt-2 text-xs text-slate-500">
+                                Assigned to: {task.employee_name || "Unassigned"}
+                              </p>
+                              <p className="mt-1 text-xs text-slate-500">
+                                Due: {task.due_date}
+                              </p>
+
+                              {updatingTaskId === task.id && (
+                                <p className="mt-2 text-xs text-blue-600">
+                                  Updating...
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </>
           )}
 
-          {/* FOOTER */}
           <footer className="mt-8 text-center text-xs text-slate-400">
             Employee Task Assignment Board © 2026
           </footer>
