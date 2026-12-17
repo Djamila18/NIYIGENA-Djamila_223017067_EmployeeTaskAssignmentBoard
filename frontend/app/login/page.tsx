@@ -9,8 +9,8 @@ const HERO_SVG = `
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="520" viewBox="0 0 520 520" fill="none">
   <defs>
     <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#2563eb;stop-opacity:1" />
+      <stop offset="0%" style="stop-color:#6366f1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#a855f7;stop-opacity:1" />
     </linearGradient>
     <filter id="heroShadow" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur in="SourceAlpha" stdDeviation="20" result="blur" />
@@ -129,14 +129,14 @@ export default function LoginPage() {
 
   return (
     <main
-      className="flex min-h-screen items-center justify-center p-4 bg-[linear-gradient(135deg,#eff6ff_0%,#dbeafe_35%,#bfdbfe_70%,#93c5fd_100%)]"
+      className="flex min-h-screen items-center justify-center p-4 bg-[linear-gradient(135deg,#f0f9ff_0%,#e0e7ff_40%,#c7d2fe_80%,#a5b4fc_100%)]"
     >
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
 
         <div className="lg:col-span-6 hidden lg:flex flex-col items-center justify-center">
           <div className="w-full max-w-sm" style={{ animation: "floatHero 6s ease-in-out infinite" }}>
             <div className="relative">
-              <div className="absolute -inset-1 bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 rounded-[48px] blur-[40px] opacity-40 animate-pulse" />
+              <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-500 rounded-[48px] blur-[40px] opacity-40 animate-pulse" />
               <div className="relative rounded-[48px] bg-white/14 backdrop-blur-[20px] border border-white/40 shadow-2xl overflow-hidden">
                 <div dangerouslySetInnerHTML={{ __html: HERO_SVG }} />
               </div>
@@ -148,23 +148,8 @@ export default function LoginPage() {
               Manage your team tasks
             </h2>
             <p className="text-lg text-slate-600 leading-relaxed max-w-xs mx-auto">
-              Organize exams, CATs, and daily tasks. Assign work to employees and track progress from one board.
+              Organize tasks, assign work to employees, and track progress from one board.
             </p>
-          </div>
-
-          <div className="mt-16 grid grid-cols-3 gap-5" style={{ animation: "fadeInUp 0.8s ease-out 0.4s both" }}>
-            <div className="flex flex-col items-center gap-2.5 p-5 rounded-[30px] bg-white/72 backdrop-blur border border-white/60 shadow-sm">
-              <div className="w-14 h-14 rounded-[26px] bg-blue-50 flex items-center justify-center text-blue-600 text-3xl">✓</div>
-              <span className="text-sm font-bold text-slate-700">Exam tasks</span>
-            </div>
-            <div className="flex flex-col items-center gap-2.5 p-5 rounded-[30px] bg-white/72 backdrop-blur border border-white/60 shadow-sm">
-              <div className="w-14 h-14 rounded-[26px] bg-amber-50 flex items-center justify-center text-amber-600 text-3xl">★</div>
-              <span className="text-sm font-bold text-slate-700">CAT tasks</span>
-            </div>
-            <div className="flex flex-col items-center gap-2.5 p-5 rounded-[30px] bg-white/72 backdrop-blur border border-white/60 shadow-sm">
-              <div className="w-14 h-14 rounded-[26px] bg-emerald-50 flex items-center justify-center text-emerald-600 text-3xl">📋</div>
-              <span className="text-sm font-bold text-slate-700">Daily work</span>
-            </div>
           </div>
         </div>
 
@@ -173,13 +158,13 @@ export default function LoginPage() {
             className="relative w-full max-w-md"
             style={{ animation: "fadeInUp 0.8s ease-out 0.2s both" }}
           >
-            <div className="absolute -inset-1 bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 rounded-[40px] blur-[30px] opacity-30 animate-pulse" />
+            <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-500 rounded-[40px] blur-[30px] opacity-30 animate-pulse" />
             <form
               onSubmit={handleLogin}
               className="relative rounded-[40px] bg-white p-10 shadow-2xl border border-white/60"
             >
               <div className="text-center mb-10">
-                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[36px] bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-xl shadow-blue-200">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[36px] bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-xl shadow-indigo-200">
                   <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
@@ -200,7 +185,7 @@ export default function LoginPage() {
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
-                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 shadow-sm cursor-pointer transition-all"
+                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-sm cursor-pointer transition-all"
                   >
                     <option value="employee">Employee</option>
                     <option value="manager">Manager</option>
@@ -218,7 +203,7 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.com"
-                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 shadow-sm transition-all"
+                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-sm transition-all"
                   />
                 </div>
 
@@ -233,19 +218,19 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 shadow-sm pr-16 transition-all"
+                    className="w-full rounded-[20px] border border-slate-200 bg-white p-4 text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-sm pr-16 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-14 text-slate-400 hover:text-blue-600 transition text-xl"
+                    className="absolute right-4 top-14 text-slate-400 hover:text-indigo-600 transition text-xl"
                   >
                     {showPassword ? "🙈" : "👁"}
                   </button>
                 </div>
 
                 {message && (
-                  <div className="rounded-[20px] border border-red-100 bg-red-50 p-5 text-sm text-red-700 shadow-sm flex items-center gap-3">
+                  <div className="rounded-[20px] border border-indigo-100 bg-indigo-50 p-5 text-sm text-indigo-700 shadow-sm flex items-center gap-3">
                     <span>⚠</span>
                     {message}
                   </div>
@@ -254,7 +239,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-[20px] bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-4.5 font-bold text-white shadow-xl shadow-blue-200 transition-all hover:from-blue-700 hover:to-indigo-700 active:scale-[0.97] disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full rounded-[20px] bg-gradient-to-r from-indigo-600 to-purple-600 px-4 py-4.5 font-bold text-white shadow-xl shadow-indigo-200 transition-all hover:from-indigo-700 hover:to-purple-700 active:scale-[0.97] disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   {loading ? "Signing in..." : "Sign in"}
                 </button>
@@ -264,7 +249,7 @@ export default function LoginPage() {
                 Don&apos;t have an account?{" "}
                 <Link
                   href="/register"
-                  className="font-bold text-blue-600 hover:text-blue-700 underline-offset-2 hover:underline"
+                  className="font-bold text-indigo-600 hover:text-indigo-700 underline-offset-2 hover:underline"
                 >
                   Create an account
                 </Link>

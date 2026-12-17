@@ -10,18 +10,7 @@ class Task(models.Model):
         ('completed', 'Completed'),
     ]
 
-    CATEGORY_CHOICES = [
-        ('exam', 'Exam'),
-        ('cat', 'CAT'),
-        ('other', 'Other'),
-    ]
-
     title = models.CharField(max_length=255)
-    category = models.CharField(
-        max_length=20,
-        choices=CATEGORY_CHOICES,
-        default='other',
-    )
 
     # Links the task to an employee
     assignee_id = models.BigIntegerField(null=True, blank=True)

@@ -16,7 +16,6 @@ class TaskSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'title',
-            'category',
             'assignee_id',
             'assigned_employee',
             'employee_name',
