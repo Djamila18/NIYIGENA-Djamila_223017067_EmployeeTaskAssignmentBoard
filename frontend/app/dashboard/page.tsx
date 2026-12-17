@@ -43,6 +43,9 @@ export default function Home() {
   const [addingEmployee, setAddingEmployee] = useState(false);
 
   const [updatingTaskId, setUpdatingTaskId] = useState<number | null>(null);
+  const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
+  const [activeDropColumn, setActiveDropColumn] = useState<string | null>(null);
+
   const [boardMessage, setBoardMessage] = useState("");
   const [boardError, setBoardError] = useState("");
 
@@ -54,7 +57,7 @@ export default function Home() {
     job_position: "",
   });
 
-  // GET AUTHENTICATION TOKEN
+  // AUTHENTICATION
   const getAuthHeaders = async () => {
     const {
       data: { session },
@@ -203,14 +206,29 @@ export default function Home() {
     }
   };
 
-  // UPDATE TASK STATUS FROM KANBAN
+  // START DRAGGING A TASK
+  const handleDragStart = (
+    event: React.DragEvent<HTMLDivElement>,
+    taskId: number
+  ) => {
+    setDraggedTaskId(taskId);
+
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(taskId));
+  };
+
+  // UPDATE TASK STATUS
   const handleDrop = async (
     taskId: number,
     newStatus: Task["status"]
   ) => {
     const task = tasks.find((item) => item.id === taskId);
 
-    if (!task || task.status === newStatus) return;
+    if (!task || task.status === newStatus) {
+      setDraggedTaskId(null);
+      setActiveDropColumn(null);
+      return;
+    }
 
     setUpdatingTaskId(taskId);
     setBoardMessage("");
@@ -254,6 +272,8 @@ export default function Home() {
       );
     } finally {
       setUpdatingTaskId(null);
+      setDraggedTaskId(null);
+      setActiveDropColumn(null);
     }
   };
 
@@ -327,19 +347,31 @@ export default function Home() {
           </p>
 
           <nav className="mt-10 space-y-2">
-            <a href="/dashboard" className="block rounded-lg bg-blue-50 px-4 py-3 font-semibold text-blue-700">
+            <a
+              href="/dashboard"
+              className="block rounded-lg bg-blue-50 px-4 py-3 font-semibold text-blue-700"
+            >
               Dashboard
             </a>
 
-            <a href="#tasks" className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100">
+            <a
+              href="#tasks"
+              className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100"
+            >
               All Tasks
             </a>
 
-            <a href="#employees" className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100">
+            <a
+              href="#employees"
+              className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100"
+            >
               Employees
             </a>
 
-            <a href="#board" className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100">
+            <a
+              href="#board"
+              className="block rounded-lg px-4 py-3 text-slate-600 hover:bg-slate-100"
+            >
               Kanban Board
             </a>
           </nav>
@@ -363,9 +395,11 @@ export default function Home() {
               <p className="text-sm text-slate-500">
                 Workspace / Overview
               </p>
+
               <h2 className="mt-1 text-2xl font-bold">
                 Dashboard
               </h2>
+
               <p className="mt-1 text-sm text-slate-500">
                 Welcome back! Here is your team's task overview.
               </p>
@@ -416,6 +450,7 @@ export default function Home() {
                       <p className="text-sm text-slate-500">
                         {stat.label}
                       </p>
+
                       <span className={`text-2xl ${stat.color}`}>
                         {stat.icon}
                       </span>
@@ -433,6 +468,7 @@ export default function Home() {
                 <div className="rounded-xl border border-slate-200 bg-white p-6 xl:col-span-2">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold">Task Progress</h3>
+
                     <span className="text-sm font-semibold text-blue-700">
                       {progress}% completed
                     </span>
@@ -452,9 +488,11 @@ export default function Home() {
 
                 <div className="rounded-xl border border-slate-200 bg-white p-6">
                   <h3 className="font-bold">Overdue Tasks</h3>
+
                   <p className="mt-3 text-3xl font-bold text-red-600">
                     {overdue}
                   </p>
+
                   <p className="mt-1 text-sm text-slate-500">
                     Tasks past their due date.
                   </p>
@@ -467,6 +505,7 @@ export default function Home() {
                 className="mt-8 rounded-xl border border-slate-200 bg-white p-6"
               >
                 <h3 className="text-lg font-bold">All Tasks</h3>
+
                 <p className="mt-1 text-sm text-slate-500">
                   Tasks retrieved directly from your Django database.
                 </p>
@@ -491,27 +530,47 @@ export default function Home() {
 
                       <tbody>
                         {tasks.map((task) => (
-                          <tr key={task.id} className="border-b border-slate-100 hover:bg-slate-50">
+                          <tr
+                            key={task.id}
+                            className="border-b border-slate-100 hover:bg-slate-50"
+                          >
                             <td className="p-3">{task.id}</td>
-                            <td className="p-3 font-semibold">{task.title}</td>
-                            <td className="p-3">{task.employee_name || "Unassigned"}</td>
-                            <td className="p-3 text-slate-500">{task.due_date}</td>
+
+                            <td className="p-3 font-semibold">
+                              {task.title}
+                            </td>
+
                             <td className="p-3">
-                              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                                task.status === "completed"
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : task.status === "in_progress"
-                                  ? "bg-violet-100 text-violet-700"
-                                  : "bg-amber-100 text-amber-700"
-                              }`}>
+                              {task.employee_name || "Unassigned"}
+                            </td>
+
+                            <td className="p-3 text-slate-500">
+                              {task.due_date}
+                            </td>
+
+                            <td className="p-3">
+                              <span
+                                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                  task.status === "completed"
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : task.status === "in_progress"
+                                    ? "bg-violet-100 text-violet-700"
+                                    : "bg-amber-100 text-amber-700"
+                                }`}
+                              >
                                 {task.status.replace("_", " ")}
                               </span>
                             </td>
+
                             <td className="p-3">
                               {task.is_overdue ? (
-                                <span className="font-semibold text-red-600">Overdue</span>
+                                <span className="font-semibold text-red-600">
+                                  Overdue
+                                </span>
                               ) : (
-                                <span className="text-emerald-600">On time</span>
+                                <span className="text-emerald-600">
+                                  On time
+                                </span>
                               )}
                             </td>
                           </tr>
@@ -528,6 +587,7 @@ export default function Home() {
                 className="mt-8 rounded-xl border border-slate-200 bg-white p-6"
               >
                 <h3 className="text-lg font-bold">Employee Management</h3>
+
                 <p className="mt-1 text-sm text-slate-500">
                   Register and view your team members.
                 </p>
@@ -541,7 +601,10 @@ export default function Home() {
                       placeholder="Full Name"
                       value={employeeForm.full_name}
                       onChange={(e) =>
-                        setEmployeeForm({ ...employeeForm, full_name: e.target.value })
+                        setEmployeeForm({
+                          ...employeeForm,
+                          full_name: e.target.value,
+                        })
                       }
                       className="rounded-lg border border-slate-300 p-3"
                     />
@@ -552,7 +615,10 @@ export default function Home() {
                       placeholder="Email"
                       value={employeeForm.email}
                       onChange={(e) =>
-                        setEmployeeForm({ ...employeeForm, email: e.target.value })
+                        setEmployeeForm({
+                          ...employeeForm,
+                          email: e.target.value,
+                        })
                       }
                       className="rounded-lg border border-slate-300 p-3"
                     />
@@ -562,7 +628,10 @@ export default function Home() {
                       placeholder="Phone Number"
                       value={employeeForm.phone_number}
                       onChange={(e) =>
-                        setEmployeeForm({ ...employeeForm, phone_number: e.target.value })
+                        setEmployeeForm({
+                          ...employeeForm,
+                          phone_number: e.target.value,
+                        })
                       }
                       className="rounded-lg border border-slate-300 p-3"
                     />
@@ -572,7 +641,10 @@ export default function Home() {
                       placeholder="Department"
                       value={employeeForm.department}
                       onChange={(e) =>
-                        setEmployeeForm({ ...employeeForm, department: e.target.value })
+                        setEmployeeForm({
+                          ...employeeForm,
+                          department: e.target.value,
+                        })
                       }
                       className="rounded-lg border border-slate-300 p-3"
                     />
@@ -582,7 +654,10 @@ export default function Home() {
                       placeholder="Job Position"
                       value={employeeForm.job_position}
                       onChange={(e) =>
-                        setEmployeeForm({ ...employeeForm, job_position: e.target.value })
+                        setEmployeeForm({
+                          ...employeeForm,
+                          job_position: e.target.value,
+                        })
                       }
                       className="rounded-lg border border-slate-300 p-3 md:col-span-2"
                     />
@@ -630,11 +705,17 @@ export default function Home() {
                             <th className="p-3">Position</th>
                           </tr>
                         </thead>
+
                         <tbody>
                           {employees.map((employee) => (
-                            <tr key={employee.id} className="border-b border-slate-100">
+                            <tr
+                              key={employee.id}
+                              className="border-b border-slate-100"
+                            >
                               <td className="p-3">{employee.id}</td>
-                              <td className="p-3 font-semibold">{employee.full_name}</td>
+                              <td className="p-3 font-semibold">
+                                {employee.full_name}
+                              </td>
                               <td className="p-3">{employee.email}</td>
                               <td className="p-3">{employee.department}</td>
                               <td className="p-3">{employee.job_position}</td>
@@ -653,66 +734,107 @@ export default function Home() {
                 className="mt-8 rounded-xl border border-slate-200 bg-white p-6"
               >
                 <h3 className="text-lg font-bold">Kanban Board</h3>
+
                 <p className="mt-1 text-sm text-slate-500">
-                  Drag and drop tasks between columns to update their status.
+                  Drag tasks between columns to request a status update.
                 </p>
 
                 {boardMessage && (
-                  <p className="mt-3 text-sm text-emerald-700">{boardMessage}</p>
+                  <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+                    {boardMessage}
+                  </p>
                 )}
 
                 {boardError && (
-                  <p className="mt-3 break-words text-sm text-red-600">{boardError}</p>
+                  <p className="mt-3 break-words rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    {boardError}
+                  </p>
                 )}
 
                 <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
                   {columns.map((column) => (
                     <div
                       key={column.status}
-                      onDragOver={(event) => event.preventDefault()}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                        setActiveDropColumn(column.status);
+                      }}
+                      onDragLeave={() => {
+                        setActiveDropColumn((current) =>
+                          current === column.status ? null : current
+                        );
+                      }}
                       onDrop={(event) => {
                         event.preventDefault();
+
+                        const storedId =
+                          event.dataTransfer.getData("text/plain");
+
                         const taskId = Number(
-                          event.dataTransfer.getData("text/plain")
+                          storedId || draggedTaskId
                         );
 
-                        if (taskId) {
-                          handleDrop(taskId, column.status);
+                        setActiveDropColumn(null);
+
+                        if (Number.isInteger(taskId) && taskId > 0) {
+                          void handleDrop(taskId, column.status);
+                        } else {
+                          setDraggedTaskId(null);
                         }
                       }}
-                      className="min-h-64 rounded-xl bg-slate-100 p-4"
+                      className={`min-h-64 rounded-xl border-2 border-dashed p-4 transition-colors ${
+                        activeDropColumn === column.status
+                          ? "border-blue-500 bg-blue-50"
+                          : "border-slate-300 bg-slate-100"
+                      }`}
                     >
                       <h4 className="mb-4 font-bold">
                         {column.label} (
-                        {tasks.filter((task) => task.status === column.status).length})
+                        {tasks.filter(
+                          (task) => task.status === column.status
+                        ).length}
+                        )
                       </h4>
 
-                      <div className="space-y-3">
+                      <div className="min-h-40 space-y-3">
                         {tasks
-                          .filter((task) => task.status === column.status)
+                          .filter(
+                            (task) => task.status === column.status
+                          )
                           .map((task) => (
                             <div
                               key={task.id}
                               draggable={updatingTaskId !== task.id}
-                              onDragStart={(event) => {
-                                event.dataTransfer.setData(
-                                  "text/plain",
-                                  String(task.id)
-                                );
+                              onDragStart={(event) =>
+                                handleDragStart(event, task.id)
+                              }
+                              onDragEnd={() => {
+                                setDraggedTaskId(null);
+                                setActiveDropColumn(null);
                               }}
-                              className="cursor-grab rounded-lg border border-slate-200 bg-white p-4 shadow-sm active:cursor-grabbing"
+                              className={`select-none rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition ${
+                                updatingTaskId === task.id
+                                  ? "cursor-wait opacity-50"
+                                  : "cursor-grab active:cursor-grabbing hover:shadow-md"
+                              }`}
                             >
-                              <p className="font-semibold">{task.title}</p>
-                              <p className="mt-2 text-xs text-slate-500">
-                                Assigned to: {task.employee_name || "Unassigned"}
+                              <p className="font-semibold">
+                                {task.title}
                               </p>
+
+                              <p className="mt-2 text-xs text-slate-500">
+                                Assigned to:{" "}
+                                {task.employee_name || "Unassigned"}
+                              </p>
+
                               <p className="mt-1 text-xs text-slate-500">
                                 Due: {task.due_date}
                               </p>
 
                               {updatingTaskId === task.id && (
                                 <p className="mt-2 text-xs text-blue-600">
-                                  Updating...
+                                  Updating task...
                                 </p>
                               )}
                             </div>
