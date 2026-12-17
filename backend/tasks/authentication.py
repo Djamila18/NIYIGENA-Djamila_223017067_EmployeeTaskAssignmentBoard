@@ -1,13 +1,17 @@
 
+import logging
 import jwt
+
 from jwt import PyJWKClient
 from jwt.exceptions import PyJWTError
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
+
+
+logger = logging.getLogger(__name__)
 
 
 SUPABASE_URL = "https://behqonntlderpsqsvulq.supabase.co"
@@ -80,11 +84,17 @@ class SupabaseAuthentication(BaseAuthentication):
             raise
 
         except PyJWTError:
+            logger.exception(
+                "Supabase JWT verification failed"
+            )
             raise AuthenticationFailed(
                 "Invalid or expired Supabase access token."
             )
 
         except Exception:
+            logger.exception(
+                "Supabase authentication verification failed"
+            )
             raise AuthenticationFailed(
                 "Could not verify Supabase access token."
             )
